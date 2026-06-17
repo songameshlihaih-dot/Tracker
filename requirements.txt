@@ -1,0 +1,2 @@
+Node.js v18+
+npm 9+
