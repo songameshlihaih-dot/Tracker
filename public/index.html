@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GTM Pipeline Live Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0A0A0A;
+      --surface: #111111;
+      --border: #1F1F1F;
+      --text-primary: #F5F5F5;
+      --text-secondary: #888888;
+      --accent: #FFFFFF;
+      --danger: #FF4444;
+      --success: #22C55E;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text-primary);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.875rem;
+      font-weight: 400;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    /* Section 1 — Header Bar */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .header-title {
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-primary);
+    }
+
+    .badge-live {
+      font-size: 0.65rem;
+      font-weight: 700;
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      padding: 0.15rem 0.5rem;
+      border-radius: 9999px;
+      letter-spacing: 0.08em;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      color: var(--text-secondary);
+      font-size: 0.8125rem;
+    }
+
+    .header-divider {
+      width: 1px;
+      height: 14px;
+      background-color: var(--border);
+    }
+
+    /* Error Banner */
+    .alert-banner {
+      display: none;
+      background-color: var(--surface);
+      border: 1px solid var(--danger);
+      color: var(--danger);
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.5rem;
+    }
+
+    /* Grid Layouts */
+    .grid-5-cols {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 1.5rem;
+    }
+
+    .grid-12-cols {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 1.5rem;
+    }
+
+    .col-span-12 { grid-column: span 12; }
+    .col-span-7 { grid-column: span 7; }
+    .col-span-6 { grid-column: span 6; }
+    .col-span-5 { grid-column: span 5; }
+
+    /* Card Layouts */
+    .card {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card-title {
+      font-size: 0.75rem;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      margin-bottom: 0.75rem;
+    }
+
+    /* Section 2 — KPI Row */
+    .kpi-value {
+      font-family: 'Inter', sans-serif;
+      font-variant-numeric: tabular-nums;
+      font-size: 2.5rem;
+      font-weight: 700;
+      line-height: 1.1;
+      margin-bottom: 0.25rem;
+    }
+
+    .kpi-sublabel {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+
+    .kpi-success {
+      color: var(--success);
+    }
+
+    .kpi-danger {
+      color: var(--danger);
+    }
+
+    /* Section 3 — Funnel + Priority Breakdown */
+    .funnel-list {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .funnel-item {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .funnel-label {
+      width: 130px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .funnel-bar-bg {
+      flex-grow: 1;
+      height: 6px;
+      background-color: var(--border);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .funnel-bar-fill {
+      height: 100%;
+      background-color: var(--accent);
+      border-radius: 3px;
+      width: 0%;
+      transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .funnel-val {
+      width: 40px;
+      text-align: right;
+      font-family: 'Inter', sans-serif;
+      font-variant-numeric: tabular-nums;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    /* Section 4 — Lead Tables */
+    .table-container {
+      max-height: 320px;
+      overflow-y: auto;
+      scrollbar-width: thin;
+    }
+
+    .table-container::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .table-container::-webkit-scrollbar-track {
+      background: var(--surface);
+    }
+
+    .table-container::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 2px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    th {
+      font-size: 0.75rem;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      padding: 0.75rem 0.5rem;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      background-color: var(--surface);
+      z-index: 10;
+    }
+
+    td {
+      padding: 0.75rem 0.5rem;
+      border-bottom: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-size: 0.875rem;
+    }
+
+    tr {
+      transition: background-color 0.2s ease;
+    }
+
+    tr:hover {
+      background-color: #1A1A1A;
+    }
+
+    tr.highlight-warning {
+      border-left: 3px solid var(--danger);
+      background-color: rgba(255, 68, 68, 0.04);
+    }
+
+    tr.highlight-warning td {
+      color: var(--text-primary);
+    }
+
+    .table-name {
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+
+    .table-match {
+      font-family: 'Inter', sans-serif;
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .table-sent {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .no-data-msg {
+      padding: 1.5rem 0.5rem;
+      color: var(--text-secondary);
+      text-align: center;
+      font-size: 0.875rem;
+    }
+
+    /* Section 5 — Recent Activity Feed */
+    .activity-scroll {
+      display: flex;
+      gap: 0.75rem;
+      overflow-x: auto;
+      padding-bottom: 0.75rem;
+      scrollbar-width: thin;
+    }
+
+    .activity-scroll::-webkit-scrollbar {
+      height: 4px;
+    }
+
+    .activity-scroll::-webkit-scrollbar-track {
+      background: var(--bg);
+    }
+
+    .activity-scroll::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 2px;
+    }
+
+    .activity-pill {
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+      border-radius: 100px;
+      padding: 0.25rem 0.75rem;
+      font-size: 0.8125rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      background-color: var(--surface);
+    }
+
+    .activity-name {
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+
+    .activity-company {
+      color: var(--text-secondary);
+    }
+
+    .activity-arrow {
+      color: var(--text-secondary);
+      font-size: 0.75rem;
+    }
+
+    .activity-status {
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .activity-status.status-booked {
+      color: var(--success);
+    }
+
+    .activity-status.status-dropped, .activity-status.status-notqualified {
+      color: var(--danger);
+    }
+
+    .activity-time {
+      color: var(--text-secondary);
+      font-size: 0.75rem;
+      margin-left: 0.25rem;
+    }
+
+    /* Section 6 — Bottom Breakdowns */
+    .breakdowns-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+    }
+
+    .inline-bar-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .inline-bar-row {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .inline-bar-label {
+      width: 100px;
+      font-size: 0.8125rem;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .inline-bar-label.status-booked {
+      color: var(--success);
+      font-weight: 500;
+    }
+
+    .inline-bar-label.status-danger {
+      color: var(--danger);
+      font-weight: 500;
+    }
+
+    .inline-bar-container {
+      flex-grow: 1;
+      height: 6px;
+      background-color: var(--border);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .inline-bar-fill {
+      height: 100%;
+      background-color: var(--accent);
+      border-radius: 3px;
+      width: 0%;
+      transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .inline-bar-fill.status-booked-fill {
+      background-color: var(--success);
+    }
+
+    .inline-bar-fill.status-danger-fill {
+      background-color: var(--danger);
+    }
+
+    .inline-bar-val {
+      width: 30px;
+      text-align: right;
+      font-family: 'Inter', sans-serif;
+      font-variant-numeric: tabular-nums;
+      font-weight: 500;
+      font-size: 0.8125rem;
+      color: var(--text-primary);
+    }
+
+    .inline-bar-val.status-booked-val {
+      color: var(--success);
+      font-weight: 600;
+    }
+
+    .inline-bar-val.status-danger-val {
+      color: var(--danger);
+      font-weight: 600;
+    }
+
+    /* Pulsing Skeletons */
+    .skeleton {
+      background-color: var(--border);
+      animation: skeleton-pulse 1.5s ease-in-out infinite;
+      border-radius: 4px;
+      display: inline-block;
+    }
+
+    @keyframes skeleton-pulse {
+      0%, 100% { opacity: 0.4; }
+      50% { opacity: 1; }
+    }
+
+    /* Responsive Media Queries */
+    @media (max-width: 1024px) {
+      .grid-5-cols {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 768px) {
+      .grid-5-cols {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .grid-12-cols {
+        grid-template-columns: 1fr;
+      }
+      .col-span-7, .col-span-6, .col-span-5 {
+        grid-column: span 12;
+      }
+      .breakdowns-grid {
+        grid-template-columns: 1fr;
+      }
+      .header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.5rem;
+      }
+      .header-right {
+        width: 100%;
+        justify-content: space-between;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .grid-5-cols {
+        grid-template-columns: 1fr;
+      }
+      .container {
+        padding: 1rem;
+        gap: 1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    
+    <!-- Section 1 — Header Bar -->
+    <header class="header">
+      <div class="header-left">
+        <h1 class="header-title">GTM Pipeline</h1>
+        <span class="badge-live">LIVE</span>
+      </div>
+      <div class="header-right">
+        <span id="last-updated-text">Last updated: --</span>
+        <div class="header-divider"></div>
+        <span id="countdown-text">Refreshing in --s</span>
+      </div>
+    </header>
+
+    <!-- Error Banner -->
+    <div id="error-banner" class="alert-banner">
+      <span>⚠ Could not reach data source. Retrying in 60s.</span>
+    </div>
+
+    <!-- Section 2 — KPI Row -->
+    <section class="grid-5-cols" id="kpi-container">
+      <!-- KPIs rendered by JS -->
+    </section>
+
+    <!-- Section 3 — Funnel + Breakdown -->
+    <div class="grid-12-cols">
+      
+      <!-- Left (7 cols): Outreach Funnel -->
+      <section class="card col-span-7">
+        <h2 class="card-title">Outreach Funnel</h2>
+        <div class="funnel-list" id="funnel-container">
+          <!-- Funnel list rendered by JS -->
+        </div>
+      </section>
+
+      <!-- Right (5 cols): By Priority Tier -->
+      <section class="card col-span-5">
+        <h2 class="card-title">By Priority Tier</h2>
+        <div class="funnel-list" id="priority-container">
+          <!-- Priority tiers rendered by JS -->
+        </div>
+      </section>
+
+    </div>
+
+    <!-- Section 4 — Lead Tables -->
+    <div class="grid-12-cols">
+      
+      <!-- Left (6 cols): Meetings Booked -->
+      <section class="card col-span-6">
+        <h2 class="card-title">Meetings Booked</h2>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Company</th>
+                <th>Match %</th>
+              </tr>
+            </thead>
+            <tbody id="meetings-table-body">
+              <!-- Meetings table rows rendered by JS -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Right (6 cols): Pending Follow-ups -->
+      <section class="card col-span-6">
+        <h2 class="card-title">Pending Follow-ups</h2>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Company</th>
+                <th>Sent</th>
+              </tr>
+            </thead>
+            <tbody id="pending-table-body">
+              <!-- Pending follow-ups table rows rendered by JS -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- Section 5 — Recent Activity Feed -->
+    <section class="card col-span-12">
+      <h2 class="card-title">Recent Activity</h2>
+      <div class="activity-scroll" id="activity-container">
+        <!-- Activity pills rendered by JS -->
+      </div>
+    </section>
+
+    <!-- Section 6 — By Source Breakdown & By Status Breakdown (split layout) -->
+    <div class="breakdowns-grid">
+      
+      <!-- By Source Breakdown -->
+      <section class="card">
+        <h2 class="card-title">By Source Breakdown</h2>
+        <div class="inline-bar-list" id="source-container">
+          <!-- Source breakdown rendered by JS -->
+        </div>
+      </section>
+
+      <!-- By Status Breakdown -->
+      <section class="card">
+        <h2 class="card-title">By Status Breakdown</h2>
+        <div class="inline-bar-list" id="status-container">
+          <!-- Status breakdown rendered by JS -->
+        </div>
+      </section>
+
+    </div>
+
+  </div>
+
+  <script>
+    // Config file for refresh speed
+    const CONFIG = {
+      REFRESH_INTERVAL_SECONDS: 60
+    };
+
+    // OFFLINE BACKUP DATA (Fallback for direct file double-clicking)
+    const SAMPLE_DATA = {
+      "last_updated": new Date(Date.now() - 120 * 1000).toISOString(),
+      "total_leads": 47,
+      "active_leads": 29,
+      "not_qualified": 8,
+      "meeting_booked": 5,
+      "qualification_rate": "82.9%",
+      "email_reply_rate": "34.5%",
+      "wa_reply_rate": "51.2%",
+      "meeting_conversion_rate": "10.6%",
+      "email_sent": 38,
+      "email_replied": 13,
+      "whatsapp_sent": 25,
+      "whatsapp_replied": 11,
+      "pending_follow_ups": [
+        { "name": "Arjun Mehta", "company": "Pixel Labs", "role": "Creative Director", "hours_since_sent": 44 },
+        { "name": "Priya Nair", "company": "Studiomojo", "role": "Brand Lead", "hours_since_sent": 31 }
+      ],
+      "meeting_booked_leads": [
+        { "name": "Rahul Shah", "company": "Mreatives", "match_percentage": "94%" },
+        { "name": "Divya K", "company": "Creatio Studio", "match_percentage": "88%" }
+      ],
+      "recent_activity": [
+        { "name": "Rahul Shah", "company": "Mreatives", "status": "Meeting Booked", "hours_ago": 1 },
+        { "name": "Arjun Mehta", "company": "Pixel Labs", "status": "Email Sent", "hours_ago": 44 }
+      ],
+      "by_status": {
+        "New": 3,
+        "Email Sent": 14,
+        "Email Replied — Calendly Sent": 6,
+        "WhatsApp Sent": 7,
+        "WhatsApp Replied — Calendly Sent": 5,
+        "Meeting Booked": 5,
+        "Not Qualified": 8,
+        "Dropped": 0
+      },
+      "by_source": { "LinkedIn": 22, "Apollo": 15, "Google": 10 },
+      "by_priority_tier": { "Tier1": 18, "Tier2": 14, "Tier3": 9, "Low": 6 }
+    };
+
+    let currentData = null;
+    let countdown = CONFIG.REFRESH_INTERVAL_SECONDS;
+    let countdownInterval = null;
+
+    // Relative hours formatter
+    function formatHoursAgo(hours) {
+      if (hours === 0) return 'just now';
+      return `${hours}h ago`;
+    }
+
+    // Relative last updated formatter
+    function formatLastUpdated(isoString) {
+      const diffMs = Date.now() - new Date(isoString).getTime();
+      const diffSec = Math.floor(diffMs / 1000);
+      if (diffSec < 60) return "Just now";
+      const diffMin = Math.floor(diffSec / 60);
+      if (diffMin < 60) return `${diffMin} min ago`;
+      const diffHours = Math.floor(diffMin / 60);
+      if (diffHours < 24) return `${diffHours} hr${diffHours > 1 ? 's' : ''} ago`;
+      return new Date(isoString).toLocaleDateString();
+    }
+
+    // Rate Formatter
+    function formatRate(val) {
+      if (val === null || val === undefined) return '0%';
+      if (typeof val === 'string') {
+        if (val.includes('%')) return val;
+        const parsed = parseFloat(val);
+        if (!isNaN(parsed)) {
+          if (parsed < 1.0 && parsed > 0) return `${(parsed * 100).toFixed(1)}%`;
+          return `${parsed.toFixed(1)}%`;
+        }
+        return val;
+      }
+      if (typeof val === 'number') {
+        if (val < 1.0 && val > 0) return `${(val * 100).toFixed(1)}%`;
+        return `${val.toFixed(1)}%`;
+      }
+      return '0%';
+    }
+
+    // Render skeleton state
+    function renderSkeletons() {
+      // KPIs
+      const kpis = ['Total Leads', 'Active', 'Meetings Booked', 'Email Reply Rate', 'WA Reply Rate'];
+      document.getElementById('kpi-container').innerHTML = kpis.map(() => `
+        <div class="card">
+          <div class="skeleton skeleton-pulse" style="width: 50%; height: 0.75rem; margin-bottom: 0.75rem;"></div>
+          <div class="skeleton skeleton-pulse" style="width: 70%; height: 2.5rem; margin-bottom: 0.5rem;"></div>
+          <div class="skeleton skeleton-pulse" style="width: 40%; height: 0.75rem;"></div>
+        </div>
+      `).join('');
+
+      // Funnel (6 rows)
+      document.getElementById('funnel-container').innerHTML = Array(6).fill(0).map(() => `
+        <div class="funnel-item">
+          <div class="skeleton skeleton-pulse" style="width: 100px; height: 0.75rem;"></div>
+          <div class="funnel-bar-bg">
+            <div class="funnel-bar-fill" style="width: 0%"></div>
+          </div>
+          <div class="skeleton skeleton-pulse" style="width: 30px; height: 0.75rem;"></div>
+        </div>
+      `).join('');
+
+      // Priority Tiers (4 rows)
+      document.getElementById('priority-container').innerHTML = Array(4).fill(0).map(() => `
+        <div class="funnel-item">
+          <div class="skeleton skeleton-pulse" style="width: 80px; height: 0.75rem;"></div>
+          <div class="funnel-bar-bg">
+            <div class="funnel-bar-fill" style="width: 0%"></div>
+          </div>
+          <div class="skeleton skeleton-pulse" style="width: 30px; height: 0.75rem;"></div>
+        </div>
+      `).join('');
+
+      // Table Rows
+      const tableSkeletons = Array(3).fill(0).map(() => `
+        <tr>
+          <td><div class="skeleton skeleton-pulse" style="width: 60%; height: 0.875rem;"></div></td>
+          <td><div class="skeleton skeleton-pulse" style="width: 80%; height: 0.875rem;"></div></td>
+          <td><div class="skeleton skeleton-pulse" style="width: 40%; height: 0.875rem;"></div></td>
+        </tr>
+      `).join('');
+      document.getElementById('meetings-table-body').innerHTML = tableSkeletons;
+      document.getElementById('pending-table-body').innerHTML = tableSkeletons;
+
+      // Activity Feed (4 pills)
+      document.getElementById('activity-container').innerHTML = Array(4).fill(0).map(() => `
+        <div class="activity-pill" style="border-style: dashed;">
+          <div class="skeleton skeleton-pulse" style="width: 180px; height: 0.875rem; border-radius: 99px;"></div>
+        </div>
+      `).join('');
+
+      // Breakdown lists
+      const breakdownSkel = Array(3).fill(0).map(() => `
+        <div class="inline-bar-row">
+          <div class="skeleton skeleton-pulse" style="width: 70px; height: 0.75rem;"></div>
+          <div class="inline-bar-container">
+            <div class="inline-bar-fill" style="width: 0%"></div>
+          </div>
+          <div class="skeleton skeleton-pulse" style="width: 25px; height: 0.75rem;"></div>
+        </div>
+      `).join('');
+      document.getElementById('source-container').innerHTML = breakdownSkel;
+      document.getElementById('status-container').innerHTML = breakdownSkel;
+    }
+
+    // Parse data from Google Sheet Visualization API
+    function parseSheetData(jsonData) {
+      const table = jsonData.table;
+      if (!table || !table.rows || table.rows.length === 0) {
+        throw new Error("Empty sheet or invalid sheet format");
+      }
+
+      const cols = table.cols;
+      const row = table.rows[0];
+      const rawData = {};
+
+      cols.forEach((col, idx) => {
+        if (!col) return;
+        const label = (col.label || col.id || '').trim();
+        const cell = row.c[idx];
+        const val = cell ? cell.v : null;
+        rawData[label] = val;
+      });
+
+      // Normalize rawData keys to allow flexible casing and spacing
+      const cleanData = {};
+      for (const key in rawData) {
+        const normKey = key.toLowerCase().replace(/_json$/, '').replace(/[^a-z0-9]/g, '');
+        cleanData[normKey] = rawData[key];
+      }
+
+      function getField(normNames, defaultValue = null) {
+        const names = Array.isArray(normNames) ? normNames : [normNames];
+        for (const name of names) {
+          if (cleanData[name] !== undefined) return cleanData[name];
+        }
+        return defaultValue;
+      }
+
+      function getIntField(normNames, defaultValue = 0) {
+        const val = getField(normNames);
+        if (val === null || val === undefined) return defaultValue;
+        const parsed = parseInt(val);
+        return isNaN(parsed) ? defaultValue : parsed;
+      }
+
+      function getJSONField(normNames, defaultValue = []) {
+        const val = getField(normNames);
+        if (!val) return defaultValue;
+        if (typeof val === 'object') return val;
+        try {
+          return JSON.parse(val);
+        } catch (e) {
+          console.error(`Error parsing JSON for field ${normNames}:`, val, e);
+          return defaultValue;
+        }
+      }
+
+      return {
+        last_updated: getField(['lastupdated', 'updated']) || new Date().toISOString(),
+        total_leads: getIntField(['totalleads', 'leads']),
+        active_leads: getIntField(['activeleads', 'active']),
+        not_qualified: getIntField(['notqualified', 'notqualifiedleads']),
+        meeting_booked: getIntField(['meetingbooked', 'booked']),
+        qualification_rate: getField(['qualificationrate', 'qualrate']) || '0%',
+        email_reply_rate: getField(['emailreplyrate', 'emailreply']) || '0%',
+        wa_reply_rate: getField(['wareplyrate', 'whatsappreplyrate', 'wareply']) || '0%',
+        meeting_conversion_rate: getField(['meetingconversionrate', 'meetingconversion']) || '0%',
+        
+        email_sent: getIntField(['emailsent', 'emails']),
+        email_replied: getIntField(['emailreplied', 'emailreplies']),
+        whatsapp_sent: getIntField(['whatsappsent', 'wasent', 'whatsapp', 'wa']),
+        whatsapp_replied: getIntField(['whatsappreplied', 'wareplied', 'whatsappreplies', 'wareplies']),
+        
+        pending_follow_ups: getJSONField(['pendingfollowups', 'pendingfollowupsjson']),
+        meeting_booked_leads: getJSONField(['meetingbookedleads', 'meetingbookedleadsjson']),
+        recent_activity: getJSONField(['recentactivity', 'recentactivityjson']),
+        by_status: getJSONField(['bystatus', 'bystatusjson'], {}),
+        by_source: getJSONField(['bysource', 'bysourcejson'], {}),
+        by_priority_tier: getJSONField(['byprioritytier', 'byprioritytierjson'], {})
+      };
+    }
+
+    // Render actual data on page
+    function renderDashboard(data) {
+      // 1. Update Header Info
+      const lastUpdatedEl = document.getElementById('last-updated-text');
+      if (lastUpdatedEl) {
+        lastUpdatedEl.textContent = `Last updated: ${formatLastUpdated(data.last_updated)}`;
+      }
+
+      // 2. Render KPI Row (5 cards)
+      const qualificationRate = formatRate(data.qualification_rate);
+      const emailReplyRate = formatRate(data.email_reply_rate);
+      const waReplyRate = formatRate(data.wa_reply_rate);
+      const meetingConvRate = formatRate(data.meeting_conversion_rate);
+
+      document.getElementById('kpi-container').innerHTML = `
+        <div class="card">
+          <span class="card-title">Total Leads</span>
+          <span class="kpi-value">${data.total_leads}</span>
+          <span class="kpi-sublabel">${qualificationRate} qualification rate</span>
+        </div>
+        <div class="card">
+          <span class="card-title">Active</span>
+          <span class="kpi-value">${data.active_leads}</span>
+          <span class="kpi-sublabel">of ${data.total_leads} contacted</span>
+        </div>
+        <div class="card">
+          <span class="card-title">Meetings Booked</span>
+          <span class="kpi-value kpi-success">${data.meeting_booked}</span>
+          <span class="kpi-sublabel">${meetingConvRate} conversion rate</span>
+        </div>
+        <div class="card">
+          <span class="card-title">Email Reply Rate</span>
+          <span class="kpi-value">${emailReplyRate}</span>
+          <span class="kpi-sublabel">${data.email_replied || 0} of ${data.email_sent || 0} replied</span>
+        </div>
+        <div class="card">
+          <span class="card-title">WA Reply Rate</span>
+          <span class="kpi-value">${waReplyRate}</span>
+          <span class="kpi-sublabel">${data.whatsapp_replied || 0} of ${data.whatsapp_sent || 0} replied</span>
+        </div>
+      `;
+
+      // 3. Render Outreach Funnel (6 steps)
+      const funnelSteps = [
+        { label: 'Total Leads', val: data.total_leads },
+        { label: 'Emails Sent', val: data.email_sent || 0 },
+        { label: 'Email Replies', val: data.email_replied || 0 },
+        { label: 'WhatsApp Sent', val: data.whatsapp_sent || 0 },
+        { label: 'WA Replies', val: data.whatsapp_replied || 0 },
+        { label: 'Meetings Booked', val: data.meeting_booked }
+      ];
+
+      const maxLeads = data.total_leads || 1;
+      document.getElementById('funnel-container').innerHTML = funnelSteps.map(step => {
+        const pct = Math.min(100, Math.max(0, (step.val / maxLeads) * 100));
+        return `
+          <div class="funnel-item">
+            <span class="funnel-label">${step.label}</span>
+            <div class="funnel-bar-bg">
+              <div class="funnel-bar-fill" style="width: ${pct}%"></div>
+            </div>
+            <span class="funnel-val">${step.val}</span>
+          </div>
+        `;
+      }).join('');
+
+      // 4. Render Priority Tiers
+      const ptData = data.by_priority_tier || {};
+      const ptList = [
+        { label: 'Tier 1', val: ptData['Tier1'] || ptData['Tier 1'] || 0 },
+        { label: 'Tier 2', val: ptData['Tier2'] || ptData['Tier 2'] || 0 },
+        { label: 'Tier 3', val: ptData['Tier3'] || ptData['Tier 3'] || 0 },
+        { label: 'Low', val: ptData['Low'] || ptData['low'] || 0 }
+      ];
+
+      const maxPtVal = Math.max(...ptList.map(t => t.val), 1);
+      document.getElementById('priority-container').innerHTML = ptList.map(tier => {
+        const pct = Math.min(100, Math.max(0, (tier.val / maxPtVal) * 100));
+        return `
+          <div class="funnel-item">
+            <span class="funnel-label">${tier.label}</span>
+            <div class="funnel-bar-bg">
+              <div class="funnel-bar-fill" style="width: ${pct}%"></div>
+            </div>
+            <span class="funnel-val">${tier.val}</span>
+          </div>
+        `;
+      }).join('');
+
+      // 5. Render Lead Tables
+      // Left: Meetings Booked (Sorted by match percentage desc, max 8 rows)
+      const bookedLeads = data.meeting_booked_leads || [];
+      const sortedBooked = [...bookedLeads].sort((a, b) => {
+        const valA = parseFloat(a.match_percentage || 0);
+        const valB = parseFloat(b.match_percentage || 0);
+        return valB - valA;
+      }).slice(0, 8);
+
+      const meetingsTableBody = document.getElementById('meetings-table-body');
+      if (sortedBooked.length === 0) {
+        meetingsTableBody.innerHTML = `<tr><td colspan="3" class="no-data-msg">No booked meetings.</td></tr>`;
+      } else {
+        meetingsTableBody.innerHTML = sortedBooked.map(lead => `
+          <tr>
+            <td><span class="table-name">${lead.name || 'Unknown'}</span></td>
+            <td>${lead.company || '—'}</td>
+            <td><span class="table-match">${formatRate(lead.match_percentage)}</span></td>
+          </tr>
+        `).join('');
+      }
+
+      // Right: Pending Follow-ups (Sorted by hours_since_sent desc, max 8 rows, warning row if > 42h)
+      const pendingFollows = data.pending_follow_ups || [];
+      const sortedPending = [...pendingFollows].sort((a, b) => {
+        return (b.hours_since_sent || 0) - (a.hours_since_sent || 0);
+      }).slice(0, 8);
+
+      const pendingTableBody = document.getElementById('pending-table-body');
+      if (sortedPending.length === 0) {
+        pendingTableBody.innerHTML = `<tr><td colspan="3" class="no-data-msg">No pending follow-ups.</td></tr>`;
+      } else {
+        pendingTableBody.innerHTML = sortedPending.map(lead => {
+          const isWarning = (lead.hours_since_sent || 0) > 42;
+          const warningClass = isWarning ? 'class="highlight-warning"' : '';
+          return `
+            <tr ${warningClass}>
+              <td><span class="table-name">${lead.name || 'Unknown'}</span></td>
+              <td>${lead.company || '—'}</td>
+              <td><span class="table-sent">${formatHoursAgo(lead.hours_since_sent || 0)}</span></td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      // 6. Render Recent Activity Feed (Horizontal scroll row, max 10 pills, sorted by hours_ago asc)
+      const activityList = data.recent_activity || [];
+      const sortedActivity = [...activityList].sort((a, b) => {
+        return (a.hours_ago || 0) - (b.hours_ago || 0);
+      }).slice(0, 10);
+
+      const activityContainer = document.getElementById('activity-container');
+      if (sortedActivity.length === 0) {
+        activityContainer.innerHTML = `<div class="no-data-msg" style="width:100%; text-align:left;">No recent activity.</div>`;
+      } else {
+        activityContainer.innerHTML = sortedActivity.map(item => {
+          let statusClass = '';
+          const status = (item.status || '').toLowerCase();
+          if (status.includes('booked')) statusClass = 'status-booked';
+          else if (status.includes('not qualified') || status.includes('dropped')) statusClass = 'status-dropped';
+
+          return `
+            <div class="activity-pill">
+              <span class="activity-name">${item.name || 'Unknown'}</span>
+              <span class="activity-company">@ ${item.company || '—'}</span>
+              <span class="activity-arrow">→</span>
+              <span class="activity-status ${statusClass}">${item.status || '—'}</span>
+              <span class="activity-time">${formatHoursAgo(item.hours_ago || 0)}</span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // 7. Render By Source Breakdown
+      const sourceData = data.by_source || {};
+      const sourceList = Object.entries(sourceData).map(([source, val]) => ({ source, val }));
+      const maxSourceVal = Math.max(...sourceList.map(s => s.val), 1);
+      
+      const sourceContainer = document.getElementById('source-container');
+      if (sourceList.length === 0) {
+        sourceContainer.innerHTML = `<div class="no-data-msg">No source breakdown available.</div>`;
+      } else {
+        sourceContainer.innerHTML = sourceList.map(item => {
+          const pct = Math.min(100, Math.max(0, (item.val / maxSourceVal) * 100));
+          return `
+            <div class="inline-bar-row">
+              <span class="inline-bar-label">${item.source}</span>
+              <div class="inline-bar-container">
+                <div class="inline-bar-fill" style="width: ${pct}%"></div>
+              </div>
+              <span class="inline-bar-val">${item.val}</span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // 8. Render By Status Breakdown (Not Qualified / Dropped in danger red, Meeting Booked in success green)
+      const statusData = data.by_status || {};
+      const statusList = Object.entries(statusData).map(([status, val]) => ({ status, val }));
+      const maxStatusVal = Math.max(...statusList.map(s => s.val), 1);
+
+      const statusContainer = document.getElementById('status-container');
+      if (statusList.length === 0) {
+        statusContainer.innerHTML = `<div class="no-data-msg">No status breakdown available.</div>`;
+      } else {
+        statusContainer.innerHTML = statusList.map(item => {
+          const pct = Math.min(100, Math.max(0, (item.val / maxStatusVal) * 100));
+          
+          let labelClass = '';
+          let fillClass = '';
+          let valClass = '';
+          const statusLower = item.status.toLowerCase();
+
+          if (statusLower.includes('meeting booked') || statusLower.includes('booked')) {
+            labelClass = 'status-booked';
+            fillClass = 'status-booked-fill';
+            valClass = 'status-booked-val';
+          } else if (statusLower.includes('not qualified') || statusLower.includes('dropped')) {
+            labelClass = 'status-danger';
+            fillClass = 'status-danger-fill';
+            valClass = 'status-danger-val';
+          }
+
+          return `
+            <div class="inline-bar-row">
+              <span class="inline-bar-label ${labelClass}">${item.status}</span>
+              <div class="inline-bar-container">
+                <div class="inline-bar-fill ${fillClass}" style="width: ${pct}%"></div>
+              </div>
+              <span class="inline-bar-val ${valClass}">${item.val}</span>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    // Main fetch and refresh function
+    async function refreshData() {
+      // Clear countdown interval during fetch
+      if (countdownInterval) clearInterval(countdownInterval);
+
+      try {
+        const isLocalFile = window.location.protocol === 'file:';
+        
+        if (isLocalFile) {
+          // Fallback to local simulated mock data if double clicked locally in browser
+          await new Promise(resolve => setTimeout(resolve, 800));
+          SAMPLE_DATA.last_updated = new Date(Date.now() - 120 * 1000).toISOString();
+          currentData = SAMPLE_DATA;
+        } else {
+          // Fetch from Express Backend Proxy API
+          const response = await fetch('/api/data');
+          if (!response.ok) {
+            throw new Error(`HTTP error: ${response.status}`);
+          }
+          const result = await response.json();
+          
+          if (result.source === 'demo') {
+            currentData = result.data;
+          } else if (result.source === 'sheet') {
+            currentData = parseSheetData(result.data);
+          } else {
+            throw new Error("Unknown data source response");
+          }
+        }
+
+        // Render dashboard with new data
+        renderDashboard(currentData);
+        
+        // Hide error banner
+        document.getElementById('error-banner').style.display = 'none';
+
+      } catch (err) {
+        console.error("Dashboard refresh error:", err);
+        // Show error banner
+        const errorBanner = document.getElementById('error-banner');
+        if (errorBanner) {
+          errorBanner.style.display = 'flex';
+        }
+      } finally {
+        // Restart countdown
+        startCountdown();
+      }
+    }
+
+    // Start refresh timer countdown
+    function startCountdown() {
+      countdown = CONFIG.REFRESH_INTERVAL_SECONDS;
+      updateCountdownUI();
+
+      countdownInterval = setInterval(() => {
+        countdown--;
+        if (countdown <= 0) {
+          clearInterval(countdownInterval);
+          refreshData();
+        } else {
+          updateCountdownUI();
+        }
+      }, 1000);
+    }
+
+    // Update countdown UI elements
+    function updateCountdownUI() {
+      const countdownEl = document.getElementById('countdown-text');
+      if (countdownEl) {
+        countdownEl.textContent = `Refreshing in ${countdown}s`;
+      }
+      
+      const lastUpdatedEl = document.getElementById('last-updated-text');
+      if (lastUpdatedEl && currentData) {
+        lastUpdatedEl.textContent = `Last updated: ${formatLastUpdated(currentData.last_updated)}`;
+      }
+    }
+
+    // Initialize dashboard on load
+    window.addEventListener('DOMContentLoaded', () => {
+      renderSkeletons();
+      refreshData();
+    });
+  </script>
+
+</body>
+</html>
